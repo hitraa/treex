@@ -16,9 +16,21 @@ A fast, lightweight, cross-platform, git-aware directory tree CLI built in Rust,
 
 ## Installation
 
-### Pre-built Binaries
+### Native Installers (Linux, macOS, Windows)
 
-Download the latest archive for your platform from [GitHub Releases](https://github.com/hitraa/treex/releases) and verify its checksum with `SHA256SUMS.txt`.
+Download the installer for your OS from [GitHub Releases](https://github.com/hitraa/treex/releases):
+
+- **Debian / Ubuntu (`.deb`):** `sudo dpkg -i treex_*.deb`
+- **Fedora / RHEL / openSUSE (`.rpm`):** `sudo rpm -i treex-*.rpm`
+- **macOS (`.pkg`):** Open `treex-v*-*.pkg` (installs to `/usr/local/bin/treex`)
+- **Windows (`-setup.exe`):** Run `treex-v*-x86_64-pc-windows-setup.exe` (adds `treex` to `PATH`)
+- **Portable Archives:** `.tar.gz` (Linux `gnu`/`musl`, macOS) and `.zip` (Windows), all verified with `SHA256SUMS.txt`.
+
+### Quick Unix Install Script (Linux & macOS)
+
+```bash
+curl -fsSL https://github.com/hitraa/treex/releases/latest/download/install.sh | sh
+```
 
 ### From Source
 

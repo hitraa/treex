@@ -38,21 +38,27 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             ext: tar.gz
+            linux_pkg: true
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
             ext: tar.gz
+            linux_pkg: false
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             ext: tar.gz
+            linux_pkg: true
           - target: x86_64-apple-darwin
             os: macos-latest
             ext: tar.gz
+            linux_pkg: false
           - target: aarch64-apple-darwin
             os: macos-latest
             ext: tar.gz
+            linux_pkg: false
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             ext: zip
+            linux_pkg: false
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -70,6 +76,12 @@ jobs:
           else
             sudo apt-get install -y gcc-aarch64-linux-gnu
           fi
+
+      - name: Install Linux packagers (cargo-deb & cargo-generate-rpm)
+        if: matrix.linux_pkg
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb, cargo-generate-rpm
 
       - name: Build release binary
         env:
@@ -96,8 +108,28 @@ jobs:
           cp LICENSE README.md "$STAGE/" 2>/dev/null || true
           tar -czf "${STAGE}.tar.gz" "$STAGE"
 
-      - name: Package archive (Windows)
-        if: matrix.ext == 'zip'
+      - name: Build Linux .deb and .rpm installers
+        if: matrix.linux_pkg
+        shell: bash
+        run: |
+          cargo deb --no-build --target ${{ matrix.target }} -o .
+          cargo generate-rpm --target ${{ matrix.target }} -o .
+
+      - name: Build macOS .pkg installer
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          mkdir -p pkg_root/usr/local/bin
+          cp "target/${{ matrix.target }}/release/${{ env.BIN_NAME }}" pkg_root/usr/local/bin/
+          chmod 755 "pkg_root/usr/local/bin/${{ env.BIN_NAME }}"
+          pkgbuild --root pkg_root \
+            --identifier com.hitraa.treex \
+            --version "${GITHUB_REF_NAME#v}" \
+            --install-location / \
+            "${{ env.BIN_NAME }}-${{ github.ref_name }}-${{ matrix.target }}.pkg"
+
+      - name: Package archive and Windows setup.exe installer
+        if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
           $stage = "${{ env.BIN_NAME }}-${{ github.ref_name }}-${{ matrix.target }}"
@@ -107,12 +139,19 @@ jobs:
           if (Test-Path README.md) { Copy-Item README.md "$stage/" }
           Compress-Archive -Path $stage -DestinationPath "$stage.zip"
 
+          $ver = "${{ github.ref_name }}".TrimStart("v")
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" packaging\windows\treex.iss
+
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
           path: |
             *.tar.gz
             *.zip
+            *.deb
+            *.rpm
+            *.pkg
+            *-setup.exe
 
   release:
     name: Create GitHub Release
@@ -128,8 +167,10 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Generate SHA256 checksums
+      - name: Include Unix install script and generate SHA256 checksums
         run: |
+          cp packaging/install.sh artifacts/install.sh
+          chmod +x artifacts/install.sh
           cd artifacts
           sha256sum * > SHA256SUMS.txt
 
