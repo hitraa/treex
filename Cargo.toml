@@ -33,3 +33,24 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[package.metadata.deb]
+maintainer = "Harshal Khairnar <khairnar2960@users.noreply.github.com>"
+copyright = "2026, Hitraa Technologies"
+license-file = ["LICENSE", "4"]
+extended-description = """\
+treex is a fast, lightweight, cross-platform, git-aware directory tree CLI \
+written in Rust by Hitraa Technologies."""
+section = "utils"
+priority = "optional"
+assets = [
+    ["target/release/treex", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/treex/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/treex", dest = "/usr/bin/treex", mode = "755" },
+    { source = "README.md", dest = "/usr/share/doc/treex/README.md", mode = "644" },
+    { source = "LICENSE", dest = "/usr/share/licenses/treex/LICENSE", mode = "644" },
+]
